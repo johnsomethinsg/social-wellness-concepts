@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Somethings — System Canvas Shell (Mode 2: Net-New Screen · Mode 3: Go Loco)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    // Official @somethings-ui/core (colorsV2 + typography) Tailwind config
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              trueBlack: '#000000',
+              trueWhite: '#FFFFFF',
+              ecru: '#EAE6DC',
+              ivory: '#F8F5EE',
+              silver: '#F0F0F0',
+              tangelo: '#FF5001',
+              sunshine: '#FFE81F',
+              forest: '#5FA74B',
+              sky: '#71E0FF',
+              lime: '#C2DF4F',
+              apricot: '#FF9812',
+              blush: '#FFA8B2',
+              fuchsia: '#FF83FE',
+              violet: '#B164FF',
+              periwinkle: '#7178FF',
+              periwinkle500: '#4D55FD',
+            },
+            surfaces: {
+              z0: '#FFFFFF',
+              z1: '#FAF8F5',
+              z2: '#F4F1EC',
+              z3: '#F7F5F1',
+              z4: '#ECE8E1',
+              z5: '#DFDAD3',
+              divider: '#F2F0EC',
+              highlight: '#FFF3B8',
+              chatSendButton: '#5E65FC',
+              chatMentor: '#F7F5F1',
+              chatTeen: '#5E65FC',
+              chatOutgoing: '#485AF8',
+            },
+            pastel: {
+              lavender: '#E3E4FA',
+              butter: '#FBF3D0',
+              pistachio: '#F3F4D7',
+              blush: '#FDE8E4',
+            },
+            text: {
+              primary: '#1F1E1D',
+              secondary: '#58534C',
+              tertiary: '#706A61',
+              placeholder: '#999388',
+              brand: '#485AF8',
+            },
+            states: {
+              hyperlinked: '#485AF8',
+              focused: '#5E65FC',
+              active: '#FF5001',
+              inactive: '#B8B2A9',
+              success: '#4D7C0F',
+              successHighlight: '#F0FAE8',
+              warning: '#FFED0F',
+              error: '#DC2626',
+              errorHighlight: '#F8E6E6',
+              online: '#4D7C0F',
+            },
+          },
+          fontFamily: {
+            heading: ['Avantt', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            avantt: ['Avantt', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            body: ['"TWK Lausanne"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          fontSize: {
+            'header-1': ['36px', { lineHeight: '1.1', letterSpacing: '-0.025em', fontWeight: '700' }],
+            'header-2': ['30px', { lineHeight: '1.12', letterSpacing: '-0.02em', fontWeight: '700' }],
+            'header-3': ['24px', { lineHeight: '1.15', letterSpacing: '-0.015em', fontWeight: '700' }],
+            'header-4': ['19px', { lineHeight: '1.2', letterSpacing: '-0.01em', fontWeight: '700' }],
+            'body-1': ['16px', { lineHeight: '1.45', fontWeight: '400' }],
+            'body-2': ['14px', { lineHeight: '1.45', fontWeight: '400' }],
+            'body-3': ['12px', { lineHeight: '1.4', fontWeight: '400' }],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @font-face {
+      font-family: 'Avantt';
+      src: url('brand/Avantt-Bold.otf') format('opentype');
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'TWK Lausanne';
+      src: url('brand/TWKLausanne-400.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Geist Mono';
+      src: url('brand/GeistMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Geist Mono';
+      src: url('brand/GeistMono-Medium.ttf') format('truetype');
+      font-weight: 500;
+      font-display: swap;
+    }
+    :root {
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+    body { font-size: 14px; }
+    h1 { font-size: 30px; }
+    h2 { font-size: 20px; }
+    h3 { font-size: 16px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .press-scale:active { transform: scale(0.97); }
+    @keyframes shimmerPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .skeleton-block { animation: shimmerPulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite; background-color: #ECE8E1; border-radius: 8px; }
+
+    /* ========================================================================
+       GO LOCO SANDBOX — TACTILE PHYSICS, 3D FLIPS, ZINE DECKS
+       ======================================================================== */
+    body.night-world {
+      background-color: #171339;
+      color: #FFFFFF;
+      transition: background-color 0.45s var(--ease-out), color 0.35s ease;
+    }
+
+    body {
+      transition: background-color 0.45s var(--ease-out), color 0.35s ease;
+    }
+
+    .loco-phone {
+      width: 390px;
+      max-width: 100%;
+      min-height: 760px;
+      border-radius: 44px;
+      background: #FAF8F5;
+      border: 1.5px solid #DFDAD3;
+      box-shadow: 0 28px 70px rgba(31, 30, 29, 0.14);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.45s var(--ease-out), border-color 0.45s ease;
+    }
+
+    .loco-phone.night {
+      background: #171339;
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Tactile Sticker Stamp Pop */
+    @keyframes stampPop {
+      0% { transform: scale(1.9) rotate(-18deg); opacity: 0; }
+      60% { transform: scale(0.88) rotate(6deg); opacity: 1; }
+      82% { transform: scale(1.06) rotate(-4deg); }
+      100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+    }
+    .stamp-pop {
+      animation: stampPop 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Gen-Z Juicy Spring Entrance */
+    @keyframes popUpSpring {
+      0% { opacity: 0; transform: translateY(16px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-in {
+      animation: popUpSpring 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    .pop-delay-1 { animation-delay: 0.05s; }
+    .pop-delay-2 { animation-delay: 0.11s; }
+    .pop-delay-3 { animation-delay: 0.17s; }
+
+    /* Ambient Float for Scribbles & Moodies */
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(3deg); }
+    }
+    .float-bob {
+      animation: floatBob 4.2s ease-in-out infinite;
+    }
+
+    /* Moodie Squish Bounce */
+    @keyframes moodieSquish {
+      0% { transform: scale(1, 1); }
+      30% { transform: scale(1.22, 0.82) rotate(-6deg); }
+      65% { transform: scale(0.92, 1.12) rotate(4deg); }
+      100% { transform: scale(1, 1) rotate(0deg); }
+    }
+    .moodie-squish {
+      animation: moodieSquish 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Zine Card Flick-Out */
+    .zine-card.flicking {
+      transform: translateX(130px) translateY(-18px) rotate(14deg) scale(0.92) !important;
+      opacity: 0 !important;
+      transition: transform 0.24s cubic-bezier(0.32, 0, 0.67, 0), opacity 0.2s ease !important;
+    }
+
+    /* Confetti / Sparkle Burst Particles */
+    .sparkle-particle {
+      position: fixed;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 999;
+      animation: sparkleFly 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes sparkleFly {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0.2) rotate(180deg); opacity: 0; }
+    }
+
+    /* Squishy Gen-Z Button Feedback */
+    .press-scale {
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .press-scale:hover {
+      transform: translateY(-1px);
+    }
+    .press-scale:active {
+      transform: scale(0.94);
+    }
+
+    /* Physical Brown Kraft Paper Envelope Flap, Pocket & Wax Seal */
+    .env-stage {
+      position: relative;
+      perspective: 1000px;
+    }
+    .env-shell {
+      position: relative;
+      border-radius: 26px;
+      background-color: #D7B98E;
+      background-image:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E"),
+        linear-gradient(165deg, #DFC49C 0%, #CEAE80 100%);
+      border: 1.5px solid #B59264;
+      color: #1F1E1D;
+      z-index: 4;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease;
+    }
+    .env-shell.opened {
+      transform: translateY(56px) scale(0.91) rotate(-3deg) !important;
+      opacity: 0.22;
+      pointer-events: none;
+    }
+    .env-flap-wrap {
+      position: relative;
+      height: 108px;
+      background: transparent;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      overflow: visible;
+      z-index: 6;
+      transition: background-color 0.25s ease;
+    }
+    .env-shell.opening .env-flap-wrap {
+      background: #B89364;
+      clip-path: polygon(0 0, 100% 0, 50% 92%);
+    }
+    .env-flap {
+      position: relative;
+      height: 108px;
+      background-color: #DFC39B;
+      background-image:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E"),
+        linear-gradient(180deg, #EBD4B0 0%, #D4B589 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 92%);
+      filter: drop-shadow(0 5px 8px rgba(31, 30, 29, 0.2));
+      transform-origin: top center;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .env-shell.opening .env-flap {
+      transform: rotateX(168deg);
+    }
+    .wax-seal {
+      position: absolute;
+      left: 50%;
+      top: 74px;
+      transform: translateX(-50%) rotate(-6deg);
+      width: 64px;
+      height: 64px;
+      border-radius: 46% 54% 49% 51% / 52% 45% 55% 48%;
+      background: radial-gradient(circle at 32% 30%, #FF7738 0%, #FF5001 65%, #C93B00 100%);
+      box-shadow: 0 6px 16px rgba(31, 30, 29, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 8;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease;
+    }
+    .env-shell:hover .wax-seal {
+      transform: translateX(-50%) rotate(4deg) scale(1.08);
+    }
+    .wax-seal.bursting {
+      transform: translateX(-50%) scale(1.85) rotate(22deg) !important;
+      opacity: 0;
+    }
+    @keyframes letterEmerge {
+      0%   { transform: translateY(110px) scale(0.88) rotate(-2deg); opacity: 0; z-index: 3; }
+      38%  { transform: translateY(-72px) scale(0.97) rotate(1.6deg); opacity: 1; z-index: 3; }
+      68%  { transform: translateY(-28px) scale(1.02) rotate(0.4deg); opacity: 1; z-index: 12; }
+      100% { transform: translateY(-4px) scale(1) rotate(0.6deg); opacity: 1; z-index: 12; }
+    }
+    .env-letter-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      background: #E3E4FA;
+      padding: 22px;
+      color: #1F1E1D;
+      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.42);
+      transform: translateY(110px) scale(0.88);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .env-letter-card.slid-out {
+      animation: letterEmerge 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: auto;
+    }
+
+    /* Spinning Vinyl Record (Dir 4) */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .vinyl-spin {
+      animation: spinSlow 6s linear infinite;
+    }
+    .vinyl-paused {
+      animation-play-state: paused;
+    }
+
+    @keyframes pulseRipple {
+      0% { transform: scale(0.85); opacity: 0.7; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .ripple-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      border: 2px solid #7178FF;
+      animation: pulseRipple 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    /* 3D Envelope / Card Flip */
+    .flip-scene {
+      perspective: 1100px;
+    }
+    .flip-card {
+      transition: transform 0.65s cubic-bezier(0.23, 1, 0.32, 1);
+      transform-style: preserve-3d;
+      position: relative;
+    }
+    .flip-card.flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+    }
+
+    /* Fanned Zine Deck */
+    .zine-stack {
+      position: relative;
+      height: 310px;
+      user-select: none;
+    }
+    .zine-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.35s ease;
+      box-shadow: 0 12px 28px rgba(31, 30, 29, 0.08);
+    }
+    .zine-card:active {
+      transform: scale(0.97) !important;
+    }
+
+    /* Battery Slider Track */
+    .bat-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(31, 30, 29, 0.12);
+      outline: none;
+    }
+    .bat-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: #1F1E1D;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      cursor: grab;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surfaces-z3 pb-14 font-body text-text-primary">
+
+  <!-- =========================================================================
+       SOMETHINGS SYSTEM BLANK CANVAS
+       Use for Mode 2 (Net-New Screen in System) or Mode 3 (Go Loco Sandbox).
+       Replace <main id="canvas-root"> with your custom surface, modal flow,
+       390x844 mobile stage, or interactive Go Loco experiment.
+       ========================================================================= -->
+  <main id="canvas-root" class="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-5xl flex-col items-center justify-center gap-10 px-6 py-8 lg:flex-row lg:items-center">
+
+    <!-- Left: Interactive 390px Tactile Consumer Toy -->
+    <div id="locoPhone" class="loco-phone shrink-0">
+      <div id="locoPhoneBody" class="flex flex-1 flex-col p-6"></div>
+    </div>
+
+    <!-- Right: Live Concept Context & Graduation Bridge -->
+    <aside id="locoAside" class="w-full max-w-md space-y-5"></aside>
+
+  </main>
+
+  <!-- =========================================================================
+       GO LOCO STAGE BAR (Direction 1 / 2 / 3 + Reset + Copy Concept Brief)
+       ========================================================================= -->
+  <footer class="fixed bottom-0 left-0 right-0 z-50 flex h-12 items-center justify-between gap-2 border-t border-white/10 bg-[#1F1E1D] px-3 text-white overflow-x-auto">
+    <div class="flex items-center gap-1.5 shrink-0">
+      <span class="size-2 rounded-full bg-brand-tangelo shrink-0"></span>
+      <span class="font-mono text-[10.5px] uppercase tracking-wider text-[#999388] mr-1">FRIEND CO-OP</span>
+      <button onclick="setLocoDir(1)" id="dir-1" class="rounded-full bg-brand-tangelo px-2.5 py-1 font-mono text-[11px] font-medium text-white">1 · Battery</button>
+      <button onclick="setLocoDir(2)" id="dir-2" class="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 hover:bg-white/20">2 · Envelope</button>
+      <button onclick="setLocoDir(3)" id="dir-3" class="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 hover:bg-white/20">3 · Zine</button>
+      <button onclick="setLocoDir(4)" id="dir-4" class="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 hover:bg-white/20">4 · Tape</button>
+      <button onclick="setLocoDir(5)" id="dir-5" class="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 hover:bg-white/20">5 · Quiet</button>
+      <button onclick="setLocoDir(6)" id="dir-6" class="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 hover:bg-white/20">6 · Dilemma</button>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <span class="font-mono text-[10.5px] uppercase tracking-wider text-[#999388] mr-1">MATCHED</span>
+      <button onclick="setLocoDir(7)" id="dir-7" class="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 hover:bg-white/20">7 · Same Boat</button>
+      <button onclick="setLocoDir(8)" id="dir-8" class="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 hover:bg-white/20">8 · Mentor’s Table</button>
+      <button onclick="setLocoDir(9)" id="dir-9" class="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 hover:bg-white/20">9 · Mood Twin</button>
+      <span class="mx-1 text-white/20">|</span>
+      <button onclick="resetLoco()" class="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 hover:bg-white/20">Reset</button>
+    </div>
+  </footer>
+
+  <script>
+    let currentDir = 1;
+
+    // Dir 1 state: Battery slider + stamped Moodies on Maya
+    let myBat = 18;
+    let mayaStamps = [];
+
+    // Dir 2 state: 3D Envelope unlock
+    let envelopeOpened = false;
+    let myNote = '';
+
+    // Dir 3 state: Fanned Zine stack + Pact hole-punch
+    let zineIndex = 0;
+    let zineOwner = 'mine'; // 'mine' | 'maya'
+    let pactStamped = false;
+
+    const ZINE_CARDS = {
+      mine: [
+        { bg: '#FFF3B8', moodie: 'brand/moodies/confused.png', scribble: 'brand/scribbles/orange-starburst.png', kicker: '01 / 04 · When I’m spiraling', headline: 'Send memes or distract me. Don’t ask “what’s wrong” 5 times.' },
+        { bg: '#E3E4FA', moodie: 'brand/moodies/awkward.png', scribble: 'brand/scribbles/periwinkle-cloud.png', kicker: '02 / 04 · Do NOT say', headline: '“Just calm down” or “it’s not that deep.”' },
+        { bg: '#F3F4D7', moodie: 'brand/moodies/tired.png', scribble: 'brand/scribbles/lime-swoosh.png', kicker: '03 / 04 · How to tell I’m masking', headline: 'I go completely silent in the group chat for 2 days.' },
+        { bg: '#FDE8E4', moodie: 'brand/moodies/love.png', scribble: 'brand/scribbles/pink-loops.png', kicker: '04 / 04 · My 2 a.m. comfort', headline: 'FaceTime on mute while we both just do our own thing.' }
+      ],
+      maya: [
+        { bg: '#E3E4FA', moodie: 'brand/moodies/blue-smile.png', scribble: 'brand/scribbles/blue-loops.png', kicker: '01 / 04 · When Maya spirals', headline: 'Ask if she wants advice or just wants to vent first.' },
+        { bg: '#FFF3B8', moodie: 'brand/moodies/sad.png', scribble: 'brand/scribbles/yellow-spiral.png', kicker: '02 / 04 · Do NOT say', headline: '“At least your grades are good.”' },
+        { bg: '#FDE8E4', moodie: 'brand/moodies/green-smile.png', scribble: 'brand/scribbles/orange-cloud.png', kicker: '03 / 04 · How to tell she’s masking', headline: 'She over-apologizes for tiny things.' },
+        { bg: '#F3F4D7', moodie: 'brand/moodies/heart-eyes.png', scribble: 'brand/scribbles/green-swoosh.png', kicker: '04 / 04 · Her 2 a.m. comfort', headline: 'Playlist swap + iced tea run after school.' }
+      ]
+    };
+
+    // Dir 4 state: Mood Tape
+    let vinylSpinning = true;
+    let myTrackIdx = 0;
+    const TRACK_CHOICES = [
+      { title: 'Ribs', artist: 'Lorde', vibe: '2am nostalgia' },
+      { title: 'Pink + White', artist: 'Frank Ocean', vibe: 'floating' },
+      { title: 'Freaking Out the Neighborhood', artist: 'Mac DeMarco', vibe: 'chill chaos' }
+    ];
+
+    // Dir 5 state: Quiet Room (Body Doubling)
+    let quietSeconds = 24 * 60 + 18;
+    let quietRunning = true;
+    let quietWaves = 0;
+
+    // Dir 6 state: Spin the Dilemma
+    let dilemmaIdx = 0;
+    let myDilemmaVote = null;
+    const DILEMMAS = [
+      {
+        q: 'They left me on read for 4 hours. Should I double-text?',
+        a: 'No — protect your peace',
+        b: 'Yes — life is too short',
+        votesA: 2,
+        votesB: 1,
+        note: 'Maya: “give it til tomorrow tbh”'
+      },
+      {
+        q: 'Low social battery tonight. Go to the hangout or stay in?',
+        a: 'Stay in & recharge',
+        b: 'Go for 45 mins then dip',
+        votesA: 1,
+        votesB: 2,
+        note: 'Leo: “irish goodbye after 45m is elite”'
+      }
+    ];
+
+    // Dir 7 state: Same Boat Micro-Pod
+    let boatReactions = [
+      { label: 'me too', count: 3, active: false },
+      { label: 'you got this', count: 2, active: false }
+    ];
+    let podReplies = [
+      { who: 'BlueJay · 16', moodie: 'brand/moodies/blue-smile.png', text: 'Acting fine at dinner when my stomach is in knots over finals.' },
+      { who: 'QuietFox · 15', moodie: 'brand/moodies/tired.png', text: 'Being left out of the weekend group chat.' }
+    ];
+
+    // Dir 8 state: Mentor's Table
+    let tableIdx = 0;
+    let tableQueued = false;
+    const TABLE_CARDS = [
+      { bg: '#FFF3B8', moodie: 'brand/moodies/sad.png', quote: '“I smile all day at school so nobody asks questions, then crash the second I get in my room.”', sameCount: 14, sameActive: false },
+      { bg: '#E3E4FA', moodie: 'brand/moodies/confused.png', quote: '“Everyone thinks I’m chill, but I reread every text I send like 10 times.”', sameCount: 19, sameActive: false },
+      { bg: '#FDE8E4', moodie: 'brand/moodies/awkward.png', quote: '“I want to tell my best friend I’m struggling without making it weird.”', sameCount: 11, sameActive: false }
+    ];
+
+    // Dir 9 state: Mood Twin (with real guided check-in + pulse-back)
+    let twinFeeling = null;
+    let twinMatched = false;
+    let twinSeconds = 14 * 60 + 52;
+    let twinPulses = 0;
+    let twinPromptIdx = 0;
+    let twinEchoes = ['BlueJay: “literally me rn”', 'Sunny: “holding on”'];
+    const TWIN_PROMPTS = [
+      { q: 'Why does it feel like everyone else has a script?', chips: ['same tbh', 'always masking', 'exhausting'] },
+      { q: 'What is one tiny thing helping you get through tonight?', chips: ['music in bed', 'scrolling less', 'this room'] }
+    ];
+
+    function setLocoDir(d) {
+      currentDir = d;
+      const phone = document.getElementById('locoPhone');
+      const isNight = d === 2 || d === 5 || d === 9;
+      document.body.classList.toggle('night-world', isNight);
+      phone.classList.toggle('night', isNight);
+
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(n => {
+        const btn = document.getElementById('dir-' + n);
+        if (!btn) return;
+        btn.className = n === d
+          ? 'rounded-full bg-brand-tangelo px-2.5 py-1 font-mono text-[11px] font-medium text-white'
+          : 'rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white/80 hover:bg-white/20';
+      });
+      renderLoco();
+    }
+
+    function toggleBoatReact(idx, btnEl) {
+      const r = boatReactions[idx];
+      r.active = !r.active;
+      r.count += r.active ? 1 : -1;
+      if (r.active) burstSparkles(btnEl, 12);
+      renderLoco();
+    }
+
+    function addPodNote(e) {
+      e.preventDefault();
+      const inp = document.getElementById('podInput');
+      if (!inp || !inp.value.trim()) return;
+      podReplies.push({ who: 'You · 16', moodie: 'brand/moodies/happy.png', text: inp.value.trim() });
+      burstSparkles(e.target.querySelector('button'), 14);
+      renderLoco();
+    }
+
+    function toggleTableSame(btnEl) {
+      const c = TABLE_CARDS[tableIdx];
+      c.sameActive = !c.sameActive;
+      c.sameCount += c.sameActive ? 1 : -1;
+      if (c.sameActive) burstSparkles(btnEl, 14);
+      renderLoco();
+    }
+
+    function nextTableCard() {
+      tableIdx = (tableIdx + 1) % TABLE_CARDS.length;
+      tableQueued = false;
+      renderLoco();
+    }
+
+    function queueToNoah(btnEl) {
+      tableQueued = true;
+      burstSparkles(btnEl, 12);
+      renderLoco();
+    }
+
+    function pickTwinFeeling(label, btnEl) {
+      twinFeeling = label;
+      burstSparkles(btnEl, 14);
+      setTimeout(() => { twinMatched = true; renderLoco(); }, 260);
+    }
+
+    function tapTwinChip(label, btnEl) {
+      twinEchoes.unshift('You: “' + label + '”');
+      if (twinEchoes.length > 3) twinEchoes.pop();
+      burstSparkles(btnEl, 12);
+      renderLoco();
+    }
+
+    function nextTwinPrompt() {
+      twinPromptIdx = (twinPromptIdx + 1) % TWIN_PROMPTS.length;
+      renderLoco();
+    }
+
+    function sendTwinPulse(btnEl) {
+      twinPulses += 1;
+      burstSparkles(btnEl, 18);
+      renderLoco();
+      setTimeout(() => {
+        if (currentDir === 9 && twinMatched) {
+          twinEchoes.unshift('BlueJay pulsed back · “not alone”');
+          if (twinEchoes.length > 3) twinEchoes.pop();
+          renderLoco();
+        }
+      }, 900);
+    }
+
+    function toggleVinyl() {
+      vinylSpinning = !vinylSpinning;
+      renderLoco();
+    }
+
+    function pickTrack(idx, btnEl) {
+      myTrackIdx = idx;
+      burstSparkles(btnEl, 12);
+      renderLoco();
+    }
+
+    function toggleQuietTimer() {
+      quietRunning = !quietRunning;
+      renderLoco();
+    }
+
+    function sendSilentWave(btnEl) {
+      quietWaves += 1;
+      burstSparkles(btnEl, 14);
+      renderLoco();
+    }
+
+    function voteDilemma(choice, btnEl) {
+      myDilemmaVote = choice;
+      burstSparkles(btnEl, 16);
+      renderLoco();
+    }
+
+    function nextDilemma() {
+      dilemmaIdx = (dilemmaIdx + 1) % DILEMMAS.length;
+      myDilemmaVote = null;
+      renderLoco();
+    }
+
+    setInterval(() => {
+      if (currentDir === 5 && quietRunning && quietSeconds > 0) {
+        quietSeconds -= 1;
+        const el = document.getElementById('quietTimerEl');
+        if (el) {
+          const m = String(Math.floor(quietSeconds / 60)).padStart(2, '0');
+          const s = String(quietSeconds % 60).padStart(2, '0');
+          el.textContent = m + ':' + s;
+        }
+      }
+    }, 1000);
+
+    function resetLoco() {
+      myBat = 18;
+      mayaStamps = [];
+      envelopeOpened = false;
+      myNote = '';
+      zineIndex = 0;
+      pactStamped = false;
+      renderLoco();
+    }
+
+    let lastBatTier = 0;
+
+    function burstSparkles(originEl, count = 14) {
+      const rect = originEl ? originEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const palette = ['#FFE81F', '#FF5001', '#71E0FF', '#D5C1FF', '#5CE570', '#FFA8B2'];
+
+      for (let i = 0; i < count; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'sparkle-particle';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const dist = 42 + Math.random() * 68;
+        dot.style.left = cx + 'px';
+        dot.style.top = cy + 'px';
+        dot.style.background = palette[i % palette.length];
+        dot.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+        dot.style.setProperty('--ty', Math.sin(angle) * dist - 14 + 'px');
+        document.body.appendChild(dot);
+        setTimeout(() => dot.remove(), 750);
+      }
+    }
+
+    function updateBat(val) {
+      myBat = Number(val);
+      const tier = myBat < 25 ? 0 : myBat < 60 ? 1 : 2;
+      const pctEl = document.getElementById('myBatPct');
+      const vibeEl = document.getElementById('myBatVibe');
+      const moodieEl = document.getElementById('myBatMoodie');
+      const cardEl = document.getElementById('myBatCard');
+
+      if (pctEl) pctEl.textContent = myBat + '%';
+      if (vibeEl) {
+        vibeEl.textContent = tier === 0 ? 'running on fumes' : tier === 1 ? 'need a distraction' : 'down to yap';
+      }
+      if (cardEl) {
+        cardEl.style.backgroundColor = tier === 0 ? '#FDE8E4' : tier === 1 ? '#FFF3B8' : '#F3F4D7';
+      }
+      if (moodieEl) {
+        moodieEl.src = tier === 0 ? 'brand/moodies/tired.png' : tier === 1 ? 'brand/moodies/awkward.png' : 'brand/moodies/excited.png';
+        if (tier !== lastBatTier) {
+          lastBatTier = tier;
+          moodieEl.classList.remove('moodie-squish');
+          void moodieEl.offsetWidth;
+          moodieEl.classList.add('moodie-squish');
+        }
+      }
+    }
+
+    function stampMaya(label, imgSrc, btnEl) {
+      mayaStamps.push({ label, imgSrc, rot: Math.round((Math.random() - 0.5) * 18) });
+      if (mayaStamps.length > 4) mayaStamps.shift();
+      burstSparkles(btnEl, 12);
+      renderLoco();
+    }
+
+    function openEnvelope(e) {
+      e.preventDefault();
+      const inp = document.getElementById('envInput');
+      if (!inp || !inp.value.trim()) return;
+      myNote = inp.value.trim();
+
+      const noteOut = document.getElementById('myEnvNoteOut');
+      if (noteOut) noteOut.textContent = '“' + myNote + '”';
+
+      const sealEl = document.getElementById('waxSealEl');
+      const envEl = document.getElementById('envShellEl');
+      const letterEl = document.getElementById('envLetterCard');
+
+      if (sealEl) {
+        sealEl.classList.add('bursting');
+        burstSparkles(sealEl, 26);
+      }
+      setTimeout(() => {
+        if (envEl) envEl.classList.add('opening');
+      }, 100);
+
+      setTimeout(() => {
+        envelopeOpened = true;
+        if (envEl) envEl.classList.add('opened');
+        if (letterEl) letterEl.classList.add('slid-out');
+      }, 320);
+    }
+
+    function flickZine() {
+      const topCard = document.querySelector('.zine-card[data-top="true"]');
+      if (topCard) {
+        topCard.classList.add('flicking');
+        setTimeout(() => {
+          zineIndex = (zineIndex + 1) % 4;
+          renderLoco();
+        }, 210);
+      } else {
+        zineIndex = (zineIndex + 1) % 4;
+        renderLoco();
+      }
+    }
+
+    function switchZineOwner(owner) {
+      zineOwner = owner;
+      zineIndex = 0;
+      renderLoco();
+    }
+
+    function togglePactStamp(btnEl) {
+      pactStamped = !pactStamped;
+      if (pactStamped) burstSparkles(btnEl, 16);
+      renderLoco();
+    }
+
+    function renderLoco() {
+      const body = document.getElementById('locoPhoneBody');
+      const aside = document.getElementById('locoAside');
+
+      if (currentDir === 1) {
+        const tier = myBat < 25 ? 0 : myBat < 60 ? 1 : 2;
+        const myMoodie = tier === 0 ? 'brand/moodies/tired.png' : tier === 1 ? 'brand/moodies/awkward.png' : 'brand/moodies/excited.png';
+        const myVibe = tier === 0 ? 'running on fumes' : tier === 1 ? 'need a distraction' : 'down to yap';
+        const batBg = tier === 0 ? '#FDE8E4' : tier === 1 ? '#FFF3B8' : '#F3F4D7';
+
+        body.innerHTML = `
+          <div class="pop-in flex items-center justify-between mb-5">
+            <span class="font-mono text-[11px] uppercase tracking-wider text-text-secondary">Waitlist · Friend Pulse</span>
+            <span class="rounded-full bg-pastel-lavender px-2.5 py-1 font-body text-[11.5px] font-medium text-text-primary">2 friends</span>
+          </div>
+
+          <!-- Draggable Battery Toy -->
+          <div id="myBatCard" class="pop-in pop-delay-1 relative rounded-[28px] p-5 mb-4 overflow-hidden" style="background-color:${batBg}; transition: background-color 0.35s ease;">
+            <img src="brand/scribbles/yellow-spiral.png" alt="" class="float-bob pointer-events-none absolute -right-4 -top-4 w-24 opacity-45" />
+            <div class="flex items-center gap-3 mb-3">
+              <img id="myBatMoodie" src="${myMoodie}" alt="" class="size-12 object-contain" />
+              <div>
+                <div id="myBatPct" class="font-heading text-[36px] leading-none text-text-primary tabular-nums">${myBat}%</div>
+                <div id="myBatVibe" class="font-body text-[13px] text-text-secondary mt-0.5">${myVibe}</div>
+              </div>
+            </div>
+            <input type="range" min="5" max="100" value="${myBat}" oninput="updateBat(this.value)" class="bat-slider" />
+            <div class="mt-2 flex justify-between font-mono text-[10px] text-text-tertiary">
+              <span>5% empty</span>
+              <span>drag to set</span>
+              <span>100% charged</span>
+            </div>
+          </div>
+
+          <!-- Maya's Card with Live Sticker Stamping -->
+          <div class="pop-in pop-delay-2 relative rounded-[26px] border border-surfaces-z4 bg-white p-5 mb-4 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2.5">
+                  <img src="brand/moodies/sad.png" alt="" class="float-bob size-10 object-contain" />
+                  <div>
+                    <div class="font-heading text-[18px] text-text-primary leading-tight">Maya is at 14%</div>
+                    <div class="font-body text-[12.5px] text-text-secondary">“bio test tomorrow + spiraling”</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stamped Stickers Area -->
+              <div class="mt-3 min-h-[58px] rounded-2xl bg-surfaces-z1 p-2.5 flex flex-wrap items-center gap-2">
+                ${mayaStamps.length === 0
+                  ? `<span class="font-body text-[12px] text-text-tertiary px-1">Tap a sticker below to drop it on Maya’s card ↓</span>`
+                  : mayaStamps.map(s => `
+                    <div class="stamp-pop inline-flex items-center gap-1.5 rounded-full bg-white border border-surfaces-z4 px-2.5 py-1 shadow-sm" style="transform: rotate(${s.rot}deg);">
+                      <img src="${s.imgSrc}" alt="" class="size-5 object-contain" />
+                      <span class="font-body text-[11.5px] font-medium text-text-primary">${s.label}</span>
+                    </div>
+                  `).join('')
+                }
+              </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-3 gap-2">
+              <button onclick="stampMaya('sent a song', 'brand/moodies/happy.png', this)" class="press-scale rounded-2xl bg-pastel-lavender py-2.5 px-2 flex flex-col items-center gap-1 cursor-pointer">
+                <img src="brand/moodies/happy.png" alt="" class="size-7 object-contain" />
+                <span class="font-body text-[11.5px] font-medium text-text-primary">Send song</span>
+              </button>
+              <button onclick="stampMaya('sending love', 'brand/moodies/love.png', this)" class="press-scale rounded-2xl bg-pastel-blush py-2.5 px-2 flex flex-col items-center gap-1 cursor-pointer">
+                <img src="brand/moodies/love.png" alt="" class="size-7 object-contain" />
+                <span class="font-body text-[11.5px] font-medium text-text-primary">Send love</span>
+              </button>
+              <button onclick="stampMaya('wanna call?', 'brand/moodies/heart-eyes.png', this)" class="press-scale rounded-2xl bg-pastel-pistachio py-2.5 px-2 flex flex-col items-center gap-1 cursor-pointer">
+                <img src="brand/moodies/heart-eyes.png" alt="" class="size-7 object-contain" />
+                <span class="font-body text-[11.5px] font-medium text-text-primary">Call me</span>
+              </button>
+            </div>
+          </div>
+
+          <button onclick="burstSparkles(this, 16); alert('Widget & battery invite link copied!')" class="pop-in pop-delay-3 press-scale w-full h-12 rounded-full bg-text-primary text-white font-body text-[14px] font-medium cursor-pointer">
+            Send my battery link to a friend
+          </button>
+        `;
+
+        aside.innerHTML = `
+          <div class="rounded-3xl bg-white border border-surfaces-z4 p-7 space-y-4">
+            <span class="inline-block rounded-full bg-surfaces-highlight px-3 py-1 font-mono text-[11px] font-medium text-text-primary">DIRECTION 01 · AMBIENT TOY</span>
+            <h1 class="font-heading text-[30px] leading-tight text-text-primary">Battery &amp; Care Stickers</h1>
+            <p class="font-body text-[15px] text-text-secondary leading-relaxed">
+              Teens don’t want to send a heavy <em>“hey are you okay?”</em> text. Dragging the Moodie slider lets close friends feel your energy—and 1-tap stickers stamp directly onto their card.
+            </p>
+            <div class="border-t border-surfaces-divider pt-4 space-y-2 text-[13px] text-text-secondary">
+              <div><strong class="text-text-primary">PLG Hook:</strong> “Add my battery widget so we know when the other is low.”</div>
+              <div><strong class="text-text-primary">Graduates to System:</strong> Docks as an iOS Lock Screen Widget + <code>HubTab</code> “With a friend” card.</div>
+            </div>
+          </div>
+        `;
+      } else if (currentDir === 2) {
+        body.innerHTML = `
+          <div class="flex items-center justify-between mb-5 text-white/70">
+            <span class="font-mono text-[11px] uppercase tracking-wider">2:14 AM · Sealed Trade</span>
+            <span class="rounded-full bg-white/10 px-2.5 py-1 font-body text-[11.5px] text-white">With Maya</span>
+          </div>
+
+          <div class="pop-in relative mb-5">
+            <img src="brand/scribbles/periwinkle-cloud.png" alt="" class="float-bob pointer-events-none absolute -left-6 -top-5 w-24 opacity-40" />
+            <h2 class="relative font-heading text-[26px] leading-[1.12] text-white">
+              What are you overthinking tonight that you haven’t said out loud?
+            </h2>
+          </div>
+
+          <div class="pop-in pop-delay-1 env-stage flex-1 flex flex-col justify-center mb-5">
+            <!-- FRONT: Physical Brown Kraft Paper Envelope with Wax Seal -->
+            <div id="envShellEl" class="env-shell shadow-xl ${envelopeOpened ? 'opening opened' : ''}" style="transform: rotate(-1.5deg);">
+              <div class="env-flap-wrap">
+                <div class="env-flap">
+                  <div class="pt-4 text-center text-[11px] font-mono tracking-wider text-[#58534C]">
+                    FROM: MAYA · 14M AGO
+                  </div>
+                </div>
+              </div>
+              <div id="waxSealEl" class="wax-seal ${envelopeOpened ? 'bursting' : ''}">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFE8D6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 1px 1px rgba(0,0,0,0.28));">
+                  <path d="M12 21s-6.5-4.35-9-8.5C1 9 3.2 4.5 7 4.5c2.1 0 3.8 1.2 5 2.8 1.2-1.6 2.9-2.8 5-2.8 3.8 0 6 4.5 4 8-2.5 4.15-9 8.5-9 8.5z"/>
+                </svg>
+              </div>
+
+              <div class="px-5 pt-7 pb-5">
+                <div class="flex items-center justify-center gap-2 mb-3">
+                  <img src="brand/moodies/blue-smile.png" alt="" class="float-bob size-7 object-contain" />
+                  <span class="font-heading text-[15px] text-text-primary">Maya sealed her answer</span>
+                </div>
+
+                <div class="rounded-2xl bg-white/45 border border-dashed border-[#A68356] px-4 py-3 mb-4 text-center">
+                  <p class="font-body text-[13.5px] text-text-primary blur-[5px] select-none">
+                    Worried everyone in my friend group secretly finds me annoying when I go quiet.
+                  </p>
+                </div>
+
+                <form onsubmit="openEnvelope(event)" class="space-y-2.5">
+                  <textarea id="envInput" rows="2" placeholder="Write one honest line to break the seal..." class="w-full rounded-2xl bg-white/75 border border-[#B59264] p-3 font-body text-[14.5px] text-text-primary placeholder-[#706A61] focus:outline-none focus:border-text-primary"></textarea>
+                  <button type="submit" class="press-scale w-full h-11 rounded-full bg-text-primary text-white font-heading text-[14.5px] cursor-pointer">
+                    Break the seal &amp; unlock
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- SLID-OUT LETTER CARD: Unlocked Side-by-Side -->
+            <div id="envLetterCard" class="env-letter-card flex flex-col justify-between ${envelopeOpened ? 'slid-out' : ''}">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="font-mono text-[11px] uppercase tracking-wider text-text-secondary">Unlocked from envelope</span>
+                  <img src="brand/moodies/heart-eyes.png" alt="" class="float-bob size-8 object-contain" />
+                </div>
+                <div class="rounded-2xl bg-white p-4 mb-3">
+                  <div class="font-body text-[11.5px] font-medium text-text-secondary mb-1">Maya</div>
+                  <div class="font-body text-[14.5px] text-text-primary">“Worried everyone in my friend group secretly finds me annoying when I go quiet.”</div>
+                </div>
+                <div class="rounded-2xl bg-surfaces-highlight p-4">
+                  <div class="font-body text-[11.5px] font-medium text-text-secondary mb-1">You</div>
+                  <div id="myEnvNoteOut" class="font-body text-[14.5px] text-text-primary">“${myNote || 'Same tbh.'}”</div>
+                </div>
+              </div>
+              <button onclick="resetLoco()" class="press-scale mt-4 w-full h-11 rounded-full bg-text-primary text-white font-body text-[13.5px] font-medium cursor-pointer">
+                Seal &amp; replay
+              </button>
+            </div>
+          </div>
+
+          <button onclick="alert('Link copied: “I answered tonight’s question—answer yours to break the seal.”')" class="press-scale w-full h-12 rounded-full bg-white text-brand-trueBlack font-body text-[14px] font-medium cursor-pointer">
+            Send sealed link to a friend
+          </button>
+        `;
+
+        aside.innerHTML = `
+          <div class="rounded-3xl bg-white/10 border border-white/15 p-7 space-y-4 text-white">
+            <span class="inline-block rounded-full bg-brand-periwinkle px-3 py-1 font-mono text-[11px] font-medium text-white">DIRECTION 02 · 2 A.M. RITUAL</span>
+            <h1 class="font-heading text-[30px] leading-tight text-white">The Sealed Envelope</h1>
+            <p class="font-body text-[15px] text-white/80 leading-relaxed">
+              Curiosity + reciprocity as a physical 3D object. You can see Maya’s blurred handwriting, but the wax seal only breaks when you write one honest line of your own.
+            </p>
+            <div class="border-t border-white/15 pt-4 space-y-2 text-[13px] text-white/75">
+              <div><strong class="text-white">PLG Hook:</strong> “I answered tonight’s question—answer yours to break the seal.”</div>
+              <div><strong class="text-white">Graduates to System:</strong> Powers the mobile web invite landing page + <code>Swaps</code> archive.</div>
+            </div>
+          </div>
+        `;
+      } else if (currentDir === 3) {
+        const cards = ZINE_CARDS[zineOwner];
+
+        body.innerHTML = `
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex gap-4 border-b border-surfaces-z4">
+              <button onclick="switchZineOwner('mine')" class="pb-2 font-body text-[14px] font-medium border-b-2 ${zineOwner==='mine'?'border-text-primary text-text-primary':'border-transparent text-text-secondary'} cursor-pointer">My Zine</button>
+              <button onclick="switchZineOwner('maya')" class="pb-2 font-body text-[14px] font-medium border-b-2 ${zineOwner==='maya'?'border-text-primary text-text-primary':'border-transparent text-text-secondary'} cursor-pointer">Maya’s Zine</button>
+            </div>
+            <span class="font-mono text-[11px] text-text-tertiary">tap card to flip</span>
+          </div>
+
+          <!-- Fanned Care Manual Zine Stack -->
+          <div class="pop-in pop-delay-1 zine-stack mb-5" onclick="flickZine()">
+            ${cards.map((c, idx) => {
+              const offset = (idx - zineIndex + 4) % 4;
+              const rot = offset === 0 ? -1.2 : offset === 1 ? 2.4 : offset === 2 ? -3.1 : 1.5;
+              const ty = offset * 10;
+              const scale = 1 - offset * 0.04;
+              const z = 10 - offset;
+              return `
+                <div class="zine-card" data-top="${offset === 0 ? 'true' : 'false'}" style="background:${c.bg}; transform: translateY(${ty}px) scale(${scale}) rotate(${rot}deg); z-index:${z};">
+                  <div class="flex items-start justify-between">
+                    <span class="font-mono text-[11px] text-text-secondary">${c.kicker}</span>
+                    <img src="${c.scribble}" alt="" class="float-bob w-14 h-10 object-contain" />
+                  </div>
+                  <div class="my-auto py-3">
+                    <div class="font-heading text-[24px] leading-[1.15] text-text-primary">${c.headline}</div>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <img src="${c.moodie}" alt="" class="size-11 object-contain" />
+                    <span class="rounded-full bg-white/75 px-3 py-1 font-body text-[12px] font-medium text-text-primary">Tap for next →</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 5-Night Friend Pact Punch Card -->
+          <div class="pop-in pop-delay-2 rounded-[24px] border border-surfaces-z4 bg-white p-4 mb-4">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <div class="font-heading text-[16px] text-text-primary">Phones down by 11:30pm</div>
+                <div class="font-body text-[12px] text-text-secondary">5-night pact with Maya</div>
+              </div>
+              <button onclick="togglePactStamp(this)" class="press-scale rounded-full px-3.5 py-1.5 font-body text-[12.5px] font-medium ${pactStamped ? 'bg-pastel-pistachio text-text-primary border border-text-primary' : 'bg-text-primary text-white'} cursor-pointer">
+                ${pactStamped ? '✓ Punched' : 'Punch tonight'}
+              </button>
+            </div>
+            <div class="flex gap-2 mt-3">
+              ${['M','T','W','T','F'].map((d, i) => `
+                <div class="flex-1 h-9 rounded-xl flex items-center justify-center font-mono text-[12px] font-bold transition-all duration-300 ${i < 3 || (i === 3 && pactStamped) ? 'bg-text-primary text-white scale-100' : 'bg-surfaces-z2 text-text-secondary scale-95'}">${d}</div>
+              `).join('')}
+            </div>
+          </div>
+
+          <button onclick="alert('Zine link copied: “Build your Care Manual to unlock mine.”')" class="press-scale w-full h-12 rounded-full bg-text-primary text-white font-body text-[14px] font-medium cursor-pointer">
+            Trade Care Manuals with a friend
+          </button>
+        `;
+
+        aside.innerHTML = `
+          <div class="rounded-3xl bg-white border border-surfaces-z4 p-7 space-y-4">
+            <span class="inline-block rounded-full bg-pastel-blush px-3 py-1 font-mono text-[11px] font-medium text-text-primary">DIRECTION 03 · TACTILE ZINE</span>
+            <h1 class="font-heading text-[30px] leading-tight text-text-primary">Care Manual Zine &amp; Pact</h1>
+            <p class="font-body text-[15px] text-text-secondary leading-relaxed">
+              A fanned 4-card zine you flick through to learn how your best friend actually wants to be supported—paired with a physical 5-night punch card for habits you do together.
+            </p>
+            <div class="border-t border-surfaces-divider pt-4 space-y-2 text-[13px] text-text-secondary">
+              <div><strong class="text-text-primary">PLG Hook:</strong> “Build your Care Manual to unlock mine.”</div>
+              <div><strong class="text-text-primary">Graduates to System:</strong> Carries straight into the teen’s <code>Profile Wall</code> if they match with a mentor later.</div>
+            </div>
+          </div>
+        `;
+      } else if (currentDir === 4) {
+        const track = TRACK_CHOICES[myTrackIdx];
+        body.innerHTML = `
+          <div class="pop-in flex items-center justify-between mb-4">
+            <span class="font-mono text-[11px] uppercase tracking-wider text-text-secondary">Co-Op Mixtape · 3 Tracks</span>
+            <span class="rounded-full bg-pastel-butter px-2.5 py-1 font-body text-[11.5px] font-medium text-text-primary">2 of 3 added</span>
+          </div>
+
+          <!-- Spinning Vinyl Player -->
+          <div class="pop-in pop-delay-1 relative rounded-[28px] bg-[#1F1E1D] p-5 mb-4 text-white overflow-hidden">
+            <div class="flex items-center gap-4">
+              <div onclick="toggleVinyl()" class="vinyl-spin ${vinylSpinning ? '' : 'vinyl-paused'} relative size-20 shrink-0 rounded-full bg-gradient-to-tr from-[#2C2A28] via-[#45413D] to-[#1F1E1D] border-2 border-white/15 flex items-center justify-center cursor-pointer shadow-lg">
+                <div class="size-7 rounded-full bg-brand-tangelo flex items-center justify-center">
+                  <div class="size-2 rounded-full bg-[#1F1E1D]"></div>
+                </div>
+              </div>
+              <div class="min-w-0">
+                <div class="font-mono text-[10.5px] text-white/60 uppercase tracking-wider">${vinylSpinning ? 'Spinning · Tap vinyl' : 'Paused'}</div>
+                <div class="font-heading text-[20px] leading-tight truncate mt-0.5">${track.title}</div>
+                <div class="font-body text-[13px] text-white/75">${track.artist} · ${track.vibe}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Track Picker + Friend Slots -->
+          <div class="pop-in pop-delay-2 space-y-2.5 mb-4 flex-1">
+            <div class="font-body text-[12.5px] font-medium text-text-secondary">Pick Track 1 (Your head right now)</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${TRACK_CHOICES.map((t, i) => `
+                <button onclick="pickTrack(${i}, this)" class="press-scale rounded-full px-3 py-1.5 font-body text-[12px] font-medium ${myTrackIdx===i ? 'bg-text-primary text-white' : 'bg-white border border-surfaces-z4 text-text-primary'} cursor-pointer">
+                  ${t.title}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="rounded-2xl bg-pastel-lavender p-3.5 flex items-center justify-between mt-3">
+              <div>
+                <div class="font-body text-[11.5px] text-text-secondary">Track 2 · Added by Maya</div>
+                <div class="font-heading text-[15px] text-text-primary">Scott Street — Phoebe Bridgers</div>
+              </div>
+              <img src="brand/moodies/blue-smile.png" alt="" class="size-8 object-contain" />
+            </div>
+
+            <div class="rounded-2xl border border-dashed border-surfaces-z5 bg-surfaces-z1 p-3.5 flex items-center justify-between">
+              <div>
+                <div class="font-body text-[11.5px] text-text-secondary">Track 3 · Open slot</div>
+                <div class="font-body text-[13.5px] text-text-primary">Invite a friend to finish the tape</div>
+              </div>
+              <span class="font-mono text-[11px] text-text-brand font-medium">+ Invite</span>
+            </div>
+          </div>
+
+          <button onclick="burstSparkles(this, 16); alert('Mixtape link copied: “Add Track 3 to our 2am mood tape.”')" class="pop-in pop-delay-3 press-scale w-full h-12 rounded-full bg-text-primary text-white font-body text-[14px] font-medium cursor-pointer">
+            Send tape link for Track 3
+          </button>
+        `;
+
+        aside.innerHTML = `
+          <div class="rounded-3xl bg-white border border-surfaces-z4 p-7 space-y-4">
+            <span class="inline-block rounded-full bg-pastel-butter px-3 py-1 font-mono text-[11px] font-medium text-text-primary">DIRECTION 04 · MUSIC &amp; MOOD</span>
+            <h1 class="font-heading text-[30px] leading-tight text-text-primary">Co-Op Mood Tape</h1>
+            <p class="font-body text-[15px] text-text-secondary leading-relaxed">
+              Teens already send songs instead of saying “I’m sad.” Build a 3-track mood tape together—you drop Track 1, and invite 1–2 friends to complete the tape.
+            </p>
+            <div class="border-t border-surfaces-divider pt-4 space-y-2 text-[13px] text-text-secondary">
+              <div><strong class="text-text-primary">PLG Hook:</strong> “I started a 3-song tape for tonight—add Track 3.”</div>
+              <div><strong class="text-text-primary">Why It Hits:</strong> Zero heavy writing, pure Gen-Z cultural currency.</div>
+            </div>
+          </div>
+        `;
+      } else if (currentDir === 5) {
+        const m = String(Math.floor(quietSeconds / 60)).padStart(2, '0');
+        const s = String(quietSeconds % 60).padStart(2, '0');
+        body.innerHTML = `
+          <div class="pop-in flex items-center justify-between mb-5 text-white/75">
+            <span class="font-mono text-[11px] uppercase tracking-wider">Quiet Room · No Mic / No Video</span>
+            <span class="rounded-full bg-white/10 px-2.5 py-1 font-body text-[11.5px] text-white">2 here</span>
+          </div>
+
+          <!-- Shared Focus / Wind-down Timer -->
+          <div class="pop-in pop-delay-1 rounded-[28px] bg-[#241F54] border border-white/15 p-6 text-center text-white mb-4">
+            <div class="font-body text-[12.5px] text-white/70 mb-1">Surviving homework together</div>
+            <div id="quietTimerEl" class="font-mono text-[52px] font-bold leading-none tracking-tight tabular-nums my-2">${m}:${s}</div>
+            <button onclick="toggleQuietTimer()" class="press-scale mt-2 rounded-full bg-white/15 px-4 py-1.5 font-mono text-[11.5px] text-white cursor-pointer">
+              ${quietRunning ? 'Pause timer' : 'Resume timer'}
+            </button>
+          </div>
+
+          <!-- Two Moodies Sitting Together -->
+          <div class="pop-in pop-delay-2 rounded-[26px] bg-white/10 border border-white/15 p-5 mb-4 flex-1 flex flex-col justify-between text-white">
+            <div class="flex items-center justify-around py-4">
+              <div class="flex flex-col items-center gap-2">
+                <img src="brand/moodies/tired.png" alt="" class="float-bob size-14 object-contain" />
+                <span class="font-body text-[13px] font-medium">You</span>
+                <span class="font-mono text-[10.5px] text-white/60">bio notes</span>
+              </div>
+              <img src="brand/scribbles/yellow-spiral.png" alt="" class="size-10 object-contain opacity-60" />
+              <div class="flex flex-col items-center gap-2">
+                <img src="brand/moodies/blue-smile.png" alt="" class="float-bob size-14 object-contain" style="animation-delay: 0.8s;" />
+                <span class="font-body text-[13px] font-medium">Maya</span>
+                <span class="font-mono text-[10.5px] text-white/60">cleaning room</span>
+              </div>
+            </div>
+
+            <button onclick="sendSilentWave(this)" class="press-scale w-full h-11 rounded-full bg-brand-sunshine text-brand-trueBlack font-heading text-[14.5px] cursor-pointer">
+              Send silent wave ${quietWaves > 0 ? '(' + quietWaves + ' sent)' : '👋'}
+            </button>
+          </div>
+
+          <button onclick="alert('Quiet Room link copied!')" class="pop-in pop-delay-3 press-scale w-full h-12 rounded-full bg-white text-brand-trueBlack font-body text-[14px] font-medium cursor-pointer">
+            Invite a friend to sit in silence
+          </button>
+        `;
+
+        aside.innerHTML = `
+          <div class="rounded-3xl bg-white/10 border border-white/15 p-7 space-y-4 text-white">
+            <span class="inline-block rounded-full bg-brand-periwinkle px-3 py-1 font-mono text-[11px] font-medium text-white">DIRECTION 05 · BODY DOUBLING</span>
+            <h1 class="font-heading text-[30px] leading-tight text-white">The Quiet Room</h1>
+            <p class="font-body text-[15px] text-white/80 leading-relaxed">
+              Synchronous co-presence with zero conversation pressure. Two Moodies sit at a desk with a shared 25-minute timer—no mic, no camera, just knowing someone else is awake with you.
+            </p>
+            <div class="border-t border-white/15 pt-4 space-y-2 text-[13px] text-white/75">
+              <div><strong class="text-white">PLG Hook:</strong> “Sit in a 25-min Quiet Room with me while I finish this.”</div>
+              <div><strong class="text-white">Why It Hits:</strong> Hugely popular Gen-Z / ADHD body-doubling mechanic.</div>
+            </div>
+          </div>
+        `;
+      } else if (currentDir === 6) {
+        const d = DILEMMAS[dilemmaIdx];
+        const totalA = d.votesA + (myDilemmaVote === 'a' ? 1 : 0);
+        const totalB = d.votesB + (myDilemmaVote === 'b' ? 1 : 0);
+        body.innerHTML = `
+          <div class="pop-in flex items-center justify-between mb-4">
+            <span class="font-mono text-[11px] uppercase tracking-wider text-text-secondary">Pick 1 For Me · Friend Vote</span>
+            <button onclick="nextDilemma()" class="rounded-full bg-surfaces-z4 px-3 py-1 font-body text-[11.5px] font-medium text-text-primary cursor-pointer">Next dilemma →</button>
+          </div>
+
+          <div class="pop-in pop-delay-1 rounded-[28px] bg-pastel-blush p-6 mb-4">
+            <div class="flex items-center justify-between mb-3">
+              <img src="brand/moodies/confused.png" alt="" class="float-bob size-11 object-contain" />
+              <img src="brand/scribbles/orange-starburst.png" alt="" class="size-10 object-contain" />
+            </div>
+            <h2 class="font-heading text-[23px] leading-[1.16] text-text-primary mb-4">${d.q}</h2>
+
+            <div class="space-y-2.5">
+              <button onclick="voteDilemma('a', this)" class="press-scale w-full rounded-2xl p-4 text-left flex items-center justify-between ${myDilemmaVote==='a' ? 'bg-text-primary text-white' : 'bg-white text-text-primary'} cursor-pointer">
+                <span class="font-body text-[14.5px] font-medium">${d.a}</span>
+                <span class="font-mono text-[13px] font-bold tabular-nums">${myDilemmaVote ? totalA + ' votes' : ''}</span>
+              </button>
+              <button onclick="voteDilemma('b', this)" class="press-scale w-full rounded-2xl p-4 text-left flex items-center justify-between ${myDilemmaVote==='b' ? 'bg-text-primary text-white' : 'bg-white text-text-primary'} cursor-pointer">
+                <span class="font-body text-[14.5px] font-medium">${d.b}</span>
+                <span class="font-mono text-[13px] font-bold tabular-nums">${myDilemmaVote ? totalB + ' votes' : ''}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pop-in pop-delay-2 rounded-[22px] border border-surfaces-z4 bg-white p-4 mb-4 flex items-center gap-3">
+            <img src="brand/moodies/awkward.png" alt="" class="size-9 object-contain shrink-0" />
+            <div class="font-body text-[13.5px] text-text-primary">${myDilemmaVote ? d.note : 'Tap an option to see how your friends voted.'}</div>
+          </div>
+
+          <button onclick="burstSparkles(this, 16); alert('Dilemma poll link copied!')" class="pop-in pop-delay-3 press-scale mt-auto w-full h-12 rounded-full bg-text-primary text-white font-body text-[14px] font-medium cursor-pointer">
+            Send this dilemma to 3 friends
+          </button>
+        `;
+
+        aside.innerHTML = `
+          <div class="rounded-3xl bg-white border border-surfaces-z4 p-7 space-y-4">
+            <span class="inline-block rounded-full bg-pastel-blush px-3 py-1 font-mono text-[11px] font-medium text-text-primary">DIRECTION 06 · DECISION RELIEF</span>
+            <h1 class="font-heading text-[30px] leading-tight text-text-primary">Spin the Dilemma</h1>
+            <p class="font-body text-[15px] text-text-secondary leading-relaxed">
+              Solves overthinking &amp; decision paralysis in 15 seconds. Drop a 2-option social dilemma and send the link to 1–3 friends to vote and drop a 1-line take.
+            </p>
+            <div class="border-t border-surfaces-divider pt-4 space-y-2 text-[13px] text-text-secondary">
+              <div><strong class="text-text-primary">PLG Hook:</strong> “Help me decide: double-text or protect my peace?”</div>
+              <div><strong class="text-text-primary">Why It Hits:</strong> Fast, playful, high-frequency social loop.</div>
+            </div>
+          </div>
+        `;
+      } else if (currentDir === 7) {
+        body.innerHTML = `
+          <div class="pop-in flex items-center justify-between mb-4">
+            <span class="font-mono text-[11px] uppercase tracking-wider text-text-secondary">Pod · Day 4 of 7</span>
+            <span class="rounded-full bg-pastel-pistachio px-2.5 py-1 font-body text-[11.5px] font-medium text-text-primary">Hosted by Noah</span>
+          </div>
+
+          <div class="pop-in pop-delay-1 relative rounded-[26px] bg-pastel-lavender p-4 mb-4 flex items-center justify-around">
+            <div class="flex flex-col items-center gap-1"><img src="brand/moodies/blue-smile.png" class="float-bob size-10 object-contain"/><span class="font-mono text-[10px]">BlueJay</span></div>
+            <div class="flex flex-col items-center gap-1"><img src="brand/moodies/tired.png" class="float-bob size-10 object-contain" style="animation-delay:.4s"/><span class="font-mono text-[10px]">QuietFox</span></div>
+            <div class="flex flex-col items-center gap-1"><img src="brand/moodies/yellow-smile.png" class="float-bob size-10 object-contain" style="animation-delay:.8s"/><span class="font-mono text-[10px]">Sunny</span></div>
+            <div class="flex flex-col items-center gap-1"><img src="brand/moodies/happy.png" class="float-bob size-10 object-contain" style="animation-delay:1.2s"/><span class="font-mono text-[10px] font-bold">You</span></div>
+          </div>
+
+          <div class="pop-in pop-delay-2 rounded-[22px] bg-surfaces-highlight p-4 mb-3">
+            <div class="font-heading text-[18px] leading-snug text-text-primary mb-2.5">What’s one thing you’re pretending doesn’t bother you?</div>
+            <div class="flex gap-2">
+              ${boatReactions.map((r, i) => `
+                <button onclick="toggleBoatReact(${i}, this)" class="press-scale rounded-full px-3 py-1.5 font-body text-[12px] font-medium ${r.active ? 'bg-text-primary text-white' : 'bg-white text-text-primary'} cursor-pointer">
+                  ${r.label} · ${r.count}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="pop-in pop-delay-3 flex-1 space-y-2 overflow-y-auto mb-3">
+            ${podReplies.map(p => `
+              <div class="rounded-2xl bg-white border border-surfaces-z4 p-3 flex items-start gap-2.5">
+                <img src="${p.moodie}" class="size-7 object-contain shrink-0 mt-0.5"/>
+                <div>
+                  <div class="font-mono text-[10.5px] text-text-tertiary">${p.who}</div>
+                  <div class="font-body text-[13.5px] text-text-primary">${p.text}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <form onsubmit="addPodNote(event)" class="flex gap-2">
+            <input id="podInput" type="text" placeholder="Drop one honest line..." class="flex-1 min-w-0 h-11 rounded-full bg-white border border-surfaces-z4 px-4 font-body text-[14px] focus:outline-none"/>
+            <button type="submit" class="press-scale h-11 px-4 rounded-full bg-text-primary text-white font-body text-[13px] font-medium cursor-pointer">Send</button>
+          </form>
+        `;
+
+        aside.innerHTML = `
+          <div class="rounded-3xl bg-white border border-surfaces-z4 p-7 space-y-4">
+            <span class="inline-block rounded-full bg-pastel-lavender px-3 py-1 font-mono text-[11px] font-medium text-text-primary">CONCEPT 07 · MATCHED MICRO-POD</span>
+            <h1 class="font-heading text-[30px] leading-tight text-text-primary">“Same Boat” Micro-Pods</h1>
+            <p class="font-body text-[15px] text-text-secondary leading-relaxed">
+              3–4 matched teens in a similar season share a bounded <strong>7-day pod</strong> with a Peer Mentor as light-touch host. One nightly prompt, preset empathy pills, zero 50-person chat chaos.
+            </p>
+            <div class="border-t border-surfaces-divider pt-4 space-y-2 text-[13px] text-text-secondary">
+              <div><strong class="text-text-primary">Segment:</strong> Matched teens (Stage B pilot)</div>
+              <div><strong class="text-text-primary">Safety:</strong> Bounded 4-teen size, 7-day auto-archive, pre-screened notes.</div>
+            </div>
+          </div>
+        `;
+      } else if (currentDir === 8) {
+        const c = TABLE_CARDS[tableIdx];
+        body.innerHTML = `
+          <div class="pop-in flex items-center justify-between mb-5">
+            <div class="flex items-center gap-2">
+              <img src="assets/images/mentor-noah.png" class="size-8 rounded-full object-cover"/>
+              <div>
+                <div class="font-heading text-[14px] text-text-primary leading-tight">Noah’s Table</div>
+                <div class="font-body text-[11.5px] text-text-secondary">28 teens Noah mentors</div>
+              </div>
+            </div>
+            <span class="font-mono text-[11px] text-text-tertiary">${tableIdx + 1} / ${TABLE_CARDS.length}</span>
+          </div>
+
+          <div class="pop-in pop-delay-1 flex-1 flex flex-col justify-center mb-5">
+            <div class="rounded-[30px] p-6 shadow-md flex flex-col justify-between min-h-[300px]" style="background:${c.bg}; transform: rotate(-1deg);">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[11px] uppercase tracking-wider text-text-secondary">Another teen Noah mentors said</span>
+                <img src="${c.moodie}" class="float-bob size-11 object-contain"/>
+              </div>
+
+              <div class="font-heading text-[24px] leading-[1.18] text-text-primary my-6">${c.quote}</div>
+
+              <div class="flex items-center justify-between gap-2">
+                <button onclick="toggleTableSame(this)" class="press-scale rounded-full px-4 py-2 font-body text-[13px] font-medium ${c.sameActive ? 'bg-text-primary text-white' : 'bg-white text-text-primary'} cursor-pointer">
+                  same tbh · ${c.sameCount}
+                </button>
+                <button onclick="nextTableCard()" class="press-scale rounded-full bg-white/75 px-4 py-2 font-body text-[13px] font-medium text-text-primary cursor-pointer">
+                  Next →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="queueToNoah(this)" class="pop-in pop-delay-2 press-scale w-full h-12 rounded-full ${tableQueued ? 'bg-pastel-pistachio text-text-primary border border-text-primary' : 'bg-text-primary text-white'} font-body text-[14px] font-medium cursor-pointer">
+            ${tableQueued ? '✓ Added to your chat with Noah' : 'I feel this too — talk to Noah'}
+          </button>
+        `;
+
+        aside.innerHTML = `
+          <div class="rounded-3xl bg-white border border-surfaces-z4 p-7 space-y-4">
+            <span class="inline-block rounded-full bg-surfaces-highlight px-3 py-1 font-mono text-[11px] font-medium text-text-primary">CONCEPT 08 · COHORT WALL</span>
+            <h1 class="font-heading text-[30px] leading-tight text-text-primary">Mentor’s Table</h1>
+            <p class="font-body text-[15px] text-text-secondary leading-relaxed">
+              Teens see an anonymous, mentor-approved stream of real thoughts from <strong>other teens who share their Peer Mentor</strong>. Tap <em>“same tbh”</em> or bring it straight into your 1:1 mentor chat.
+            </p>
+            <div class="border-t border-surfaces-divider pt-4 space-y-2 text-[13px] text-text-secondary">
+              <div><strong class="text-text-primary">Safety:</strong> Zero stranger-matching risk—every teen is already in Noah’s known cohort.</div>
+            </div>
+          </div>
+        `;
+      } else {
+        if (!twinMatched) {
+          body.innerHTML = `
+            <div class="pop-in flex items-center justify-between mb-6 text-white/70">
+              <span class="font-mono text-[11px] uppercase tracking-wider">2:08 AM · Mood Twin</span>
+              <span class="rounded-full bg-white/10 px-2.5 py-1 font-body text-[11.5px] text-white">15-min room</span>
+            </div>
+
+            <div class="pop-in pop-delay-1 my-auto text-center space-y-6">
+              <div class="relative mx-auto size-24 flex items-center justify-center">
+                <span class="ripple-ring"></span>
+                <span class="ripple-ring" style="animation-delay: 1.1s;"></span>
+                <img src="brand/moodies/tired.png" class="relative size-14 object-contain"/>
+              </div>
+              <div>
+                <h2 class="font-heading text-[26px] leading-tight text-white">What’s hitting hardest right now?</h2>
+                <p class="font-body text-[13.5px] text-white/70 mt-2">We’ll match you with 2–3 teens feeling the exact same thing for 15 minutes.</p>
+              </div>
+              <div class="space-y-2.5 text-left">
+                ${['Lonely in a crowded room', 'Dreading tomorrow morning', 'Spiraling at 2 a.m.'].map(f => `
+                  <button onclick="pickTwinFeeling('${f}', this)" class="press-scale w-full rounded-2xl bg-white/10 border border-white/15 px-4 py-3.5 font-body text-[14.5px] text-white hover:bg-white/20 flex items-center justify-between cursor-pointer">
+                    <span>${f}</span>
+                    <span class="font-mono text-[11px] text-brand-sunshine">Match →</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          const m = String(Math.floor(twinSeconds / 60)).padStart(2, '0');
+          const s = String(twinSeconds % 60).padStart(2, '0');
+          const tp = TWIN_PROMPTS[twinPromptIdx];
+          body.innerHTML = `
+            <div class="pop-in flex items-center justify-between mb-4 text-white/75">
+              <span class="font-mono text-[11px] uppercase tracking-wider">3 Mood Twins · Auto-closes</span>
+              <span class="font-mono text-[13px] font-bold text-brand-sunshine tabular-nums">${m}:${s}</span>
+            </div>
+
+            <!-- 3 Matched Moodies -->
+            <div class="pop-in pop-delay-1 rounded-[24px] bg-[#241F54] border border-white/15 p-4 text-center text-white mb-3">
+              <div class="font-mono text-[10.5px] text-white/60">MATCHED ON “${twinFeeling}”</div>
+              <div class="flex items-center justify-center gap-6 my-3">
+                <img src="brand/moodies/tired.png" class="float-bob size-10 object-contain"/>
+                <img src="brand/moodies/sad.png" class="float-bob size-10 object-contain" style="animation-delay:.5s"/>
+                <img src="brand/moodies/blue-smile.png" class="float-bob size-10 object-contain" style="animation-delay:1s"/>
+              </div>
+              <div class="space-y-1 text-left bg-white/5 rounded-xl p-2.5">
+                ${twinEchoes.map(e => `<div class="font-body text-[12px] text-white/85">• ${e}</div>`).join('')}
+              </div>
+            </div>
+
+            <!-- Guided Prompt + 1-Tap Chips (No Free-Text Chat) -->
+            <div class="pop-in pop-delay-2 rounded-[24px] bg-white/10 border border-white/15 p-4 text-white mb-3 flex-1 flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="font-heading text-[16px] leading-snug">${tp.q}</div>
+                <button onclick="nextTwinPrompt()" class="font-mono text-[10.5px] text-brand-sunshine shrink-0 cursor-pointer">Next →</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${tp.chips.map(ch => `
+                  <button onclick="tapTwinChip('${ch}', this)" class="press-scale rounded-full bg-white/15 hover:bg-white/25 px-3 py-1.5 font-body text-[12px] text-white cursor-pointer">${ch}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="pop-in pop-delay-3 space-y-2">
+              <button onclick="sendTwinPulse(this)" class="press-scale w-full h-11 rounded-full bg-brand-sunshine text-brand-trueBlack font-heading text-[14.5px] cursor-pointer">
+                Send “you’re not alone” pulse ${twinPulses > 0 ? '(' + twinPulses + ')' : ''}
+              </button>
+              <button onclick="twinMatched=false; twinFeeling=null; renderLoco();" class="press-scale w-full h-9 rounded-full bg-white/10 text-white/80 font-body text-[12.5px] cursor-pointer">
+                Leave room
+              </button>
+            </div>
+          `;
+        }
+
+        aside.innerHTML = `
+          <div class="rounded-3xl bg-white/10 border border-white/15 p-7 space-y-4 text-white">
+            <span class="inline-block rounded-full bg-brand-periwinkle px-3 py-1 font-mono text-[11px] font-medium text-white">CONCEPT 09 · REAL-TIME MATCH</span>
+            <h1 class="font-heading text-[30px] leading-tight text-white">Mood Twin (15-Min Room)</h1>
+            <p class="font-body text-[15px] text-white/80 leading-relaxed">
+              Matches 2–3 teens feeling the exact same thing at 2 a.m. for 15 minutes. Inside, you answer guided 1-tap prompts together and send live <em>“you’re not alone”</em> pulses—watching your Mood Twins pulse back in real time, with zero free-text DMs.
+            </p>
+          </div>
+        `;
+      }
+    }
+
+    function copyConceptBrief() {
+      const brief = `### 🎯 Go Loco Concept Brief — All 9 Social Wellness Concepts
+**Friend-Only Co-Op (Waitlist · Invite Link):**
+1. Battery & Care Stickers · 2. The Sealed Envelope · 3. Care Manual Zine & Pact · 4. Co-Op Mood Tape · 5. The Quiet Room · 6. Spin the Dilemma
+**Matched Peers (Stage B Pilot):**
+7. Same Boat Micro-Pods · 8. Mentor's Table · 9. Mood Twin (15-min room)`;
+      navigator.clipboard.writeText(brief);
+      const btn = document.getElementById('btn-copy-spec');
+      if (btn) btn.innerHTML = '<span>✓ Copied Brief</span>';
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      if (['1','2','3','4','5','6','7','8','9'].includes(e.key)) setLocoDir(Number(e.key));
+    });
+
+    setLocoDir(1);
+    lucide.createIcons();
+  </script>
+</body>
+</html>
